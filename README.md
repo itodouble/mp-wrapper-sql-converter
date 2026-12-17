@@ -236,4 +236,4 @@ IDEA 2022.3 之后平台被打散成 `intellij.platform.*` 模块化 jar，一�
 
 ### 为什么没有 `build.gradle.kts` / `gradle.properties`
 
-Gradle 这条路在这台机器上走不通：Gradle 9 删了 `DefaultArtifactPublicationSet`，`org.jetbrains.intellij` 1.x 直接崩；2.x 又要求 Gradle 8.5+ 和独立 JDK 17。而且 `gradle.properties` 会被 IDEA 自动加载，残留的 `org.gradle.*` 参数容易把人带偏。需要 `runIde` 调试时再临时加回来，注意别写 `java { toolchain { ... } }`。
+不会
