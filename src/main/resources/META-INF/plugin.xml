@@ -1,0 +1,56 @@
+<idea-plugin>
+    <id>top.itodouble.mpsqlwrapperconverter</id>
+    <name>MyBatis-Plus Wrapper To SQL Converter</name>
+    <version>1.0.1</version>
+    <vendor>itodouble</vendor>
+
+    <description><![CDATA[
+    把 MyBatis-Plus / MyBatis-Plus-Join 的 Wrapper 代码直接转换成可执行的 SQL，方便贴到 Navicat、DataGrip、
+    DBeaver 或控制台里跑。<br/>
+    <ul>
+      <li>支持 LambdaQueryWrapper / QueryWrapper / LambdaUpdateWrapper / UpdateWrapper</li>
+      <li>支持 MPJLambdaWrapper / MPJQueryWrapper 的 select / selectAll / selectAs / leftJoin / rightJoin / innerJoin</li>
+      <li>表名、列名取自实体上的 @TableName / @TableField / @TableId / @TableLogic</li>
+      <li>同时给出字面量内联版与 <code>?</code> 参数化版（含参数列表）</li>
+      <li>支持 MySQL / PostgreSQL / Oracle / SQL Server 分页语法</li>
+    </ul>
+    ]]></description>
+
+    <change-notes><![CDATA[
+    <b>1.0.1</b>
+    <ul>
+      <li>补 ActionUpdateThread，适配 IDEA 2022.3 及之后的版本要求。</li>
+      <li>不再限制 until-build，新版 IDE 可直接安装。</li>
+    </ul>
+    <b>1.0.0</b>
+    <ul>
+      <li>首个版本：Wrapper 转 SQL、MPJ 连表、注解解析、参数化输出。</li>
+    </ul>
+    ]]></change-notes>
+
+    <!-- 不设 until-build，装进比你编译所用 IDEA 更新的版本也不会被拦 -->
+    <idea-version since-build="223"/>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.java</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceImplementation="top.itodouble.mpsqlwrapperconverter.idea.MpSqlSettings"/>
+        <applicationConfigurable
+                id="top.itodouble.mpsqlwrapperconverter.idea.MpSqlConfigurable"
+                instance="top.itodouble.mpsqlwrapperconverter.idea.MpSqlConfigurable"
+                displayName="MyBatis-Plus Wrapper To SQL"
+                parentId="tools"/>
+    </extensions>
+
+    <actions>
+        <action id="top.itodouble.mpsqlwrapperconverter.idea.GenerateSqlAction"
+                class="top.itodouble.mpsqlwrapperconverter.idea.GenerateSqlAction"
+                text="生成 SQL（MyBatis-Plus Wrapper）"
+                description="把 MyBatis-Plus / MPJ 的 Wrapper 代码转换为 SQL">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="GenerateGroup" anchor="last"/>
+            <keyboard-shortcut keymap="$default" first-keystroke="alt shift M"/>
+        </action>
+    </actions>
+</idea-plugin>

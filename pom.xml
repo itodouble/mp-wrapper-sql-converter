@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>top.itodouble</groupId>
+    <artifactId>mybatis-plus-wrapper-sql-converter</artifactId>
+    <version>1.0.1</version>
+    <packaging>jar</packaging>
+    <name>MyBatis-Plus Wrapper SQL Converter</name>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- 不联网、不下载 SDK：直接用你机器上装的那套 IDEA 里的 jar 编译。
+             也可以在命令行 -Didea.home=... 或设环境变量 IDEA_HOME。 -->
+        <idea.home>C:\dev-tools\jetbrains\IntelliJ IDEA 2</idea.home>
+        <idea.version>2026.3.1</idea.version>
+        <!-- 字节码版本跟随跑 Maven 的 JDK（你现在是 25，IDEA 263 自带的 JBR 也是 25） -->
+        <java.release>${java.specification.version}</java.release>
+        <!--
+          下面两行是给 IDEA 看的：maven-compiler-plugin 被 skip 掉、又没配 source/target 时，
+          Maven 会按超 POM 默认值把 IDEA 的模块语言级别设成 JDK 1.8，
+          于是编辑器拿 1.8 的规则去解析 Java 25 的平台 jar，照样一片红。
+          写成 ${java.release} 后，IDEA 重新导入时模块语言级别会跟着 JDK 走。
+        -->
+        <maven.compiler.source>${java.release}</maven.compiler.source>
+        <maven.compiler.target>${java.release}</maven.compiler.target>
+        <maven.compiler.release>${java.release}</maven.compiler.release>
+    </properties>
+
+    <!--
+      ############################################################################
+      注意：IDEA 2022.3 之后平台被打散成 intellij.platform.* 若干模块化 jar，
+      一个功能（比如 PSI、Editor、Settings）分散在好几个 jar 里。
+      mvn 能编过是因为下面 antrun 里用 <fileset> 把 lib/*.jar 全量塞进 javac 的
+      classpath；但 IDEA 编辑器解析代码时只看「pom 里声明的依赖」，
+      少一个 jar 就会在 .idea 包里报「找不到符号 / 不存在的类」。
+      所以这里必须把真正用到的 jar 逐个列出来，别删。缺什么就在这里补一行。
+      ############################################################################
+    -->
+
+    <dependencies>
+        <!-- 平台基础：com.intellij.openapi.util.* / com.intellij.util.*
+             （Key、TextRange、Condition、UserDataHolder、Processor、ThreeState…） -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>util-8</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/util-8.jar</systemPath>
+        </dependency>
+        <!-- ComponentManager、AreaInstance 等扩展点/组件基类 -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>util</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/util.jar</systemPath>
+        </dependency>
+        <!-- ThrowableComputable 等 @ApiStatus 运行时基类 -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>util-rt</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/util_rt.jar</systemPath>
+        </dependency>
+        <!-- DialogWrapper 用到的 AsyncResult -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>concurrency</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.concurrency.jar</systemPath>
+        </dependency>
+        <!-- JB* 组件的父类（AnchorableComponent 等） -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>util-ui</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.util.ui.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>util-ex</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.util.ex.jar</systemPath>
+        </dependency>
+        <!-- Project、ApplicationManager、PsiDocumentManager、PsiTreeUtil、GlobalSearchScope -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>core</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.core.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>core-ui</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.core.ui.jar</systemPath>
+        </dependency>
+        <!-- Editor / Document -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>editor</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.editor.jar</systemPath>
+        </dependency>
+        <!-- AnAction、ActionUpdateThread、CommonDataKeys、Presentation -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>editor-ui</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.editor.ui.jar</systemPath>
+        </dependency>
+        <!-- Messages、DialogWrapper、JBCheckBox、JBTextField、FormBuilder -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>ide</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.ide.jar</systemPath>
+        </dependency>
+        <!-- Configurable、ConfigurationException -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>ide-core</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.ide.core.jar</systemPath>
+        </dependency>
+        <!-- PersistentStateComponent / @State / @Storage -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>project-model</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.projectModel.jar</systemPath>
+        </dependency>
+        <!-- 语言/PSI 通用基类 -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>lang-core</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.lang.core.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>lang</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.platform.lang.jar</systemPath>
+        </dependency>
+        <!-- @NotNull / @Nls / @Nullable：用 IDE 自带的这份，版本天然对得上，也不用联网 -->
+        <dependency>
+            <groupId>intellij.platform</groupId>
+            <artifactId>annotations</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/lib/intellij.libraries.jetbrains.annotations.jar</systemPath>
+        </dependency>
+
+        <!-- Java 插件（PSI）：PsiClass / PsiClassType / PsiVariable / PsiJavaFile / JavaPsiFacade -->
+        <dependency>
+            <groupId>intellij.java</groupId>
+            <artifactId>java-psi</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/plugins/java/lib/intellij.java.psi.jar</systemPath>
+        </dependency>
+        <!-- PsiModifier -->
+        <dependency>
+            <groupId>intellij.java</groupId>
+            <artifactId>java-frontback-psi</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/plugins/java/lib/intellij.java.frontback.psi.jar</systemPath>
+        </dependency>
+        <!-- PsiShortNamesCache（按类名找实体类） -->
+        <dependency>
+            <groupId>intellij.java</groupId>
+            <artifactId>java-indexing</artifactId>
+            <version>${idea.version}</version>
+            <scope>system</scope>
+            <systemPath>${idea.home}/plugins/java/lib/modules/intellij.java.indexing.jar</systemPath>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>${artifactId}</finalName>
+        <plugins>
+            <!-- 默认编译关掉，改由下面的 antrun 执行（要用 IDE 自带 jar 当 classpath） -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+                <configuration>
+                    <skipMain>true</skipMain>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>compile-with-local-idea</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <mkdir dir="${project.build.outputDirectory}"/>
+
+                                <!--
+                                  把"本机 IDEA 的 lib/*.jar"拼成一条 classpath。
+                                  先试 -Didea.home / IDEA_HOME，再按各平台常见安装位置自动补；
+                                  不存在的目录直接跳过（erroronmissingdir=false），所以这里不需要任何条件判断。
+                                -->
+                                <path id="idea.classpath">
+                                    <!-- 1) 显式指定 / IDEA_HOME -->
+                                    <fileset dir="${idea.home}/lib" includes="**/*.jar" erroronmissingdir="false"/>
+                                    <fileset dir="${idea.home}/plugins/java/lib" includes="**/*.jar" erroronmissingdir="false"/>
+
+                                    <!-- 1b) 从 Maven 自己的位置反推：在 IDEA 里点 Maven 面板跑时，
+                                             maven.home = <IDEA>/plugins/maven-plugin/lib/maven3，
+                                             往上四层就是 IDEA 根目录。装在哪个盘都能蒙对。 -->
+                                    <fileset dir="${maven.home}/../../../../lib" includes="**/*.jar"
+                                             erroronmissingdir="false"/>
+                                    <fileset dir="${maven.home}/../../../../plugins/java/lib" includes="**/*.jar"
+                                             erroronmissingdir="false"/>
+
+                                    <!-- 2) Windows：JetBrains Toolbox（IDEA-U / IDEA-IC 等） -->
+                                    <fileset dir="${env.LOCALAPPDATA}/JetBrains/Toolbox/apps"
+                                             includes="IDEA*/**/lib/*.jar" erroronmissingdir="false"/>
+                                    <fileset dir="${env.LOCALAPPDATA}/JetBrains/Toolbox/apps"
+                                             includes="IDEA*/**/plugins/java/lib/*.jar" erroronmissingdir="false"/>
+
+                                    <!-- 3) Windows：Program Files 下的独立安装 -->
+                                    <fileset dir="C:/Program Files/JetBrains" includes="IntelliJ IDEA*/lib/*.jar"
+                                             erroronmissingdir="false"/>
+                                    <fileset dir="C:/Program Files/JetBrains"
+                                             includes="IntelliJ IDEA*/plugins/java/lib/*.jar"
+                                             erroronmissingdir="false"/>
+
+                                    <!-- 4) macOS -->
+                                    <fileset dir="/Applications" includes="IntelliJ IDEA*.app/Contents/lib/*.jar"
+                                             erroronmissingdir="false"/>
+                                    <fileset dir="/Applications"
+                                             includes="IntelliJ IDEA*.app/Contents/plugins/java/lib/*.jar"
+                                             erroronmissingdir="false"/>
+
+                                    <!-- 5) Linux 解压版 -->
+                                    <fileset dir="/opt" includes="idea*/lib/*.jar" erroronmissingdir="false"/>
+                                    <fileset dir="/opt" includes="idea*/plugins/java/lib/*.jar"
+                                             erroronmissingdir="false"/>
+                                    <fileset dir="/usr/local" includes="idea*/lib/*.jar"
+                                             erroronmissingdir="false"/>
+                                    <fileset dir="/usr/local" includes="idea*/plugins/java/lib/*.jar"
+                                             erroronmissingdir="false"/>
+                                </path>
+
+                                <!-- 用 IDEA 的类做探针：能找到就说明 classpath 有效 -->
+                                <available classname="com.intellij.openapi.actionSystem.AnAction"
+                                           classpathref="idea.classpath"
+                                           property="idea.found" value="true"/>
+
+                                <fail message="Cannot locate IntelliJ IDEA. Fix: add -Didea.home=&quot;C:\path\to\IntelliJ IDEA&quot; (the folder that contains lib and plugins). You can find it in IDEA: Help -> About -> Installation folder.">
+                                    <condition>
+                                        <not><isset property="idea.found"/></not>
+                                    </condition>
+                                </fail>
+
+                                <javac srcdir="${project.basedir}/src/main/java"
+                                       destdir="${project.build.outputDirectory}"
+                                       encoding="UTF-8"
+                                       release="${java.release}"
+                                       debug="true"
+                                       includeantruntime="false"
+                                       failonerror="true"
+                                       classpathref="idea.classpath"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+            </plugin>
+        </plugins>
+    </build>
+
+    <repositories>
+        <repository>
+            <id>jetbrains-releases</id>
+            <url>https://www.jetbrains.com/intellij-repository/releases</url>
+        </repository>
+        <repository>
+            <id>jetbrains-3rdparty</id>
+            <url>https://cache-redirector.jetbrains.com/intellij-dependencies</url>
+        </repository>
+    </repositories>
+</project>
