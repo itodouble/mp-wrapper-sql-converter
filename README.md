@@ -1,5 +1,7 @@
 # MyBatis-Plus Wrapper → SQL（IDEA 插件）
 
+> AI 生成的
+
 把代码里的 MyBatis-Plus / MyBatis-Plus-Join 条件构造器，直接翻译成能在 Navicat、DataGrip、DBeaver 或命令行里跑的 SQL。
 
 ```java
